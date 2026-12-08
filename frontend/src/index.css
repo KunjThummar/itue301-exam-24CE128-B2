@@ -109,7 +109,8 @@ body {
   color: #334155;
 }
 
-.auth-form input {
+.auth-form input,
+.auth-form select {
   padding: 8px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 4px;
@@ -118,9 +119,34 @@ body {
   background-color: #ffffff;
 }
 
-.auth-form input:focus {
+.auth-form input:focus,
+.auth-form select:focus {
   outline: none;
   border-color: #64748b;
+}
+
+.page-card {
+  width: 100%;
+  max-width: 480px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 24px;
+}
+
+.fee-banner {
+  padding: 10px 12px;
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  color: #1e293b;
+}
+
+.alert-success {
+  background-color: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
 }
 
 .btn-primary {

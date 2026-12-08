@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import BookAppointmentPage from './pages/BookAppointmentPage';
 
 export default function App() {
   return (
@@ -15,7 +16,7 @@ export default function App() {
             path="/book"
             element={
               <ProtectedRoute>
-                <div>Book Appointment Page (Protected)</div>
+                <BookAppointmentPage />
               </ProtectedRoute>
             }
           />

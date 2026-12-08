@@ -5,6 +5,10 @@ const connectDB = require('./config/db');
 const requestLogger = require('./middleware/requestLogger');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
+const appointmentRoutes = require('./routes/appointmentRoutes');
+
+// Register event listeners once at server start
+require('./listeners/reminderListener');
 
 const app = express();
 
@@ -18,6 +22,7 @@ app.use(requestLogger);
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/appointments', appointmentRoutes);
 
 // 404 & global error handlers (must be registered last)
 app.use(notFoundHandler);
