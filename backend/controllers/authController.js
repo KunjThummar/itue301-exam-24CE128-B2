@@ -1,20 +1,45 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Doctor = require('../models/Doctor');
+const { clearDoctorCache } = require('./doctorController');
 
 /**
  * POST /api/v1/auth/register
- * Registers a new patient account (ignores any role sent by client).
+ * Registers a new patient or doctor account.
  */
 async function register(req, res, next) {
   try {
-    const { name, email, password, phone } = req.body;
+    const {
+      name,
+      email,
+      password,
+      phone,
+      role,
+      specialization,
+      consultationFee,
+      isAvailable,
+    } = req.body;
 
     if (!password || typeof password !== 'string') {
       return res.status(400).json({
         success: false,
         message: 'Password is required',
       });
+    }
+
+    const allowedRole = role === 'doctor' ? 'doctor' : 'patient';
+
+    let doctorDoc = null;
+    if (allowedRole === 'doctor') {
+      doctorDoc = new Doctor({
+        name,
+        specialization,
+        consultationFee:
+          consultationFee !== undefined ? Number(consultationFee) : undefined,
+        isAvailable: isAvailable !== undefined ? Boolean(isAvailable) : true,
+      });
+      await doctorDoc.validate();
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -24,8 +49,14 @@ async function register(req, res, next) {
       email,
       password: hashedPassword,
       phone,
-      role: 'patient',
+      role: allowedRole,
     });
+
+    if (doctorDoc) {
+      doctorDoc.userId = user._id;
+      await doctorDoc.save();
+      clearDoctorCache();
+    }
 
     return res.status(201).json({
       success: true,
@@ -36,6 +67,7 @@ async function register(req, res, next) {
         phone: user.phone,
         role: user.role,
       },
+      ...(doctorDoc ? { doctor: doctorDoc } : {}),
     });
   } catch (err) {
     return next(err);
