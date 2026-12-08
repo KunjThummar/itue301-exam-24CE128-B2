@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 
@@ -16,13 +16,26 @@ const ALLOWED_TIME_SLOTS = [
   '12:30',
 ];
 
+function getInitials(name) {
+  return name
+    .replace(/^Dr\.\s*/i, '')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 export default function BookAppointmentPage() {
+  const location = useLocation();
+  const preselectedDoctorId = location.state?.doctorId || '';
+
   const [doctors, setDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
   const [doctorsError, setDoctorsError] = useState('');
 
-  const [doctorId, setDoctorId] = useState('');
-  const [date, setDate] = useState('');
+  const [doctorId, setDoctorId] = useState(preselectedDoctorId);
+  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [timeSlot, setTimeSlot] = useState('09:00');
   const [visitType, setVisitType] = useState('in-person');
 
@@ -44,9 +57,13 @@ export default function BookAppointmentPage() {
         const list = res.data?.doctors || res.data || [];
         if (isMounted) {
           setDoctors(list);
-          const firstAvailable = list.find((d) => d.isAvailable);
-          if (firstAvailable) {
-            setDoctorId(firstAvailable._id);
+          if (preselectedDoctorId) {
+            setDoctorId(preselectedDoctorId);
+          } else {
+            const firstAvailable = list.find((d) => d.isAvailable) || list[0];
+            if (firstAvailable) {
+              setDoctorId(firstAvailable._id);
+            }
           }
         }
       } catch (err) {
@@ -66,7 +83,7 @@ export default function BookAppointmentPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [preselectedDoctorId]);
 
   // Derive payable fee during render (no separate state variable)
   const selectedDoctor = doctors.find((d) => d._id === doctorId);
@@ -106,22 +123,23 @@ export default function BookAppointmentPage() {
   }
 
   return (
-    <div className="auth-container">
-      <div className="page-card">
-        <h2 className="auth-title">Book Appointment</h2>
+    <div className="booking-two-col">
+      {/* Left Column: Booking Form */}
+      <section className="panel-card">
+        <h2 className="panel-heading">Booking Appointment</h2>
 
         {loadingDoctors && <div className="alert alert-info">Loading doctors...</div>}
         {doctorsError && <div className="alert alert-error">{doctorsError}</div>}
         {error && <div className="alert alert-error">{error}</div>}
         {bookedAppointmentNo && (
           <div className="alert alert-success">
-            Appointment booked! Appointment No: <strong>{bookedAppointmentNo}</strong>
+            Appointment booked! No: <strong>{bookedAppointmentNo}</strong>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <label>
-            Doctor
+        <form onSubmit={handleSubmit} className="booking-form">
+          <label className="field-label">
+            Selected Doctor
             <select
               value={doctorId}
               onChange={(e) => setDoctorId(e.target.value)}
@@ -131,15 +149,15 @@ export default function BookAppointmentPage() {
               <option value="">-- Select a doctor --</option>
               {doctors.map((doc) => (
                 <option key={doc._id} value={doc._id} disabled={!doc.isAvailable}>
-                  {doc.name} — {doc.specialization} (₹{doc.consultationFee})
+                  {doc.name} ({doc.specialization})
                   {!doc.isAvailable ? ' [Unavailable]' : ''}
                 </option>
               ))}
             </select>
           </label>
 
-          <label>
-            Date
+          <label className="field-label">
+            Select Date
             <input
               type="date"
               value={date}
@@ -149,46 +167,100 @@ export default function BookAppointmentPage() {
             />
           </label>
 
-          <label>
-            Time Slot
-            <select
-              value={timeSlot}
-              onChange={(e) => setTimeSlot(e.target.value)}
-              required
-            >
+          <div className="field-label">
+            <span>Select Time Slot</span>
+            <div className="slot-grid">
               {ALLOWED_TIME_SLOTS.map((slot) => (
-                <option key={slot} value={slot}>
+                <button
+                  key={slot}
+                  type="button"
+                  className={`slot-pill ${timeSlot === slot ? 'selected' : ''}`}
+                  onClick={() => setTimeSlot(slot)}
+                >
                   {slot}
-                </option>
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
 
-          <label>
-            Visit Type
-            <select
-              value={visitType}
-              onChange={(e) => setVisitType(e.target.value)}
-              required
-            >
-              <option value="in-person">In-Person</option>
-              <option value="video">Video (20% off)</option>
-            </select>
-          </label>
+          <div className="field-label">
+            <span>Visit Type</span>
+            <div className="visit-toggle">
+              <button
+                type="button"
+                className={`visit-pill ${visitType === 'in-person' ? 'selected' : ''}`}
+                onClick={() => setVisitType('in-person')}
+              >
+                In-Person
+              </button>
+              <button
+                type="button"
+                className={`visit-pill ${visitType === 'video' ? 'selected' : ''}`}
+                onClick={() => setVisitType('video')}
+              >
+                Video (20% off)
+              </button>
+            </div>
+          </div>
 
           <div className="fee-banner">
-            Payable fee: <strong>{payableFee !== null ? `₹${payableFee}` : '₹—'}</strong>
+            <span>Payable fee:</span>
+            <strong>{payableFee !== null ? `₹${payableFee}` : '₹—'}</strong>
           </div>
 
           <button
             type="submit"
-            className="btn-primary"
-            disabled={submitting || !doctorId}
+            className="btn-indigo"
+            disabled={submitting || !doctorId || !selectedDoctor?.isAvailable}
           >
             {submitting ? 'Booking...' : 'Book Appointment'}
           </button>
         </form>
-      </div>
+      </section>
+
+      {/* Right Column: Detail Doctor */}
+      <aside className="panel-card">
+        <h2 className="panel-heading">Detail Doctor</h2>
+        {selectedDoctor ? (
+          <div className="detail-doctor-body">
+            <div className="detail-avatar">{getInitials(selectedDoctor.name)}</div>
+            <h3 className="detail-name">{selectedDoctor.name}</h3>
+            <div className="detail-spec">{selectedDoctor.specialization}</div>
+
+            <div className="detail-meta-box">
+              <div className="detail-row">
+                <span>Status</span>
+                <span
+                  className={`avail-badge ${
+                    selectedDoctor.isAvailable ? 'avail-yes' : 'avail-no'
+                  }`}
+                >
+                  {selectedDoctor.isAvailable ? 'Available' : 'Unavailable'}
+                </span>
+              </div>
+              <div className="detail-row">
+                <span>In-Person Fee</span>
+                <strong>₹{selectedDoctor.consultationFee}</strong>
+              </div>
+              <div className="detail-row">
+                <span>Video Fee (80%)</span>
+                <strong>₹{Math.round(selectedDoctor.consultationFee * 0.8)}</strong>
+              </div>
+            </div>
+
+            <div className="detail-section">
+              <h4>Speciality</h4>
+              <ul>
+                <li>{selectedDoctor.specialization} Consultation</li>
+                <li>In-Person &amp; Video Follow-ups</li>
+                <li>Morning Slots (09:00 – 12:30)</li>
+              </ul>
+            </div>
+          </div>
+        ) : (
+          <p className="panel-placeholder">Select a doctor to view details.</p>
+        )}
+      </aside>
     </div>
   );
 }

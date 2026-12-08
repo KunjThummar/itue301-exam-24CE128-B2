@@ -1,13 +1,20 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookAppointmentPage from './pages/BookAppointmentPage';
+import DoctorsPage from './pages/DoctorsPage';
+import MyAppointmentsPage from './pages/MyAppointmentsPage';
 
-export default function App() {
+const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
+
+function AppShell() {
+  const { token } = useAuth();
+
   return (
-    <AuthProvider>
+    <div className={token ? 'app-shell' : 'app-shell-public'}>
       <NavBar />
       <main className="main-content">
         <Routes>
@@ -21,10 +28,18 @@ export default function App() {
             }
           />
           <Route
+            path="/doctors"
+            element={
+              <ProtectedRoute>
+                <DoctorsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/my-appointments"
             element={
               <ProtectedRoute>
-                <div>My Appointments Page (Protected)</div>
+                <MyAppointmentsPage />
               </ProtectedRoute>
             }
           />
@@ -32,12 +47,24 @@ export default function App() {
             path="/doctor"
             element={
               <ProtectedRoute>
-                <div>Doctor Panel (Protected)</div>
+                <Suspense
+                  fallback={<div className="alert alert-info">Loading doctor tools...</div>}
+                >
+                  <DoctorPanel />
+                </Suspense>
               </ProtectedRoute>
             }
           />
         </Routes>
       </main>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
     </AuthProvider>
   );
 }

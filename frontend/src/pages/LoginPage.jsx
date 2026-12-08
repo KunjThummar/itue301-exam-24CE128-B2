@@ -11,6 +11,10 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('patient');
+  const [specialization, setSpecialization] = useState('');
+  const [consultationFee, setConsultationFee] = useState('500');
+  const [isAvailable, setIsAvailable] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -45,11 +49,23 @@ export default function LoginPage() {
           email,
           phone,
           password,
+          role,
+          ...(role === 'doctor'
+            ? {
+                specialization,
+                consultationFee: Number(consultationFee),
+                isAvailable,
+              }
+            : {}),
         });
-        setMessage('Registration successful. Please log in.');
+        setMessage(`Registration successful as ${role}. Please log in.`);
         setName('');
         setPhone('');
         setPassword('');
+        setRole('patient');
+        setSpecialization('');
+        setConsultationFee('500');
+        setIsAvailable(true);
         setMode('login');
       }
     } catch (err) {
@@ -80,7 +96,7 @@ export default function LoginPage() {
         </div>
 
         <h2 className="auth-title">
-          {mode === 'login' ? 'Sign in to MediSlot' : 'Create Patient Account'}
+          {mode === 'login' ? 'Sign in to MediSlot' : 'Create Account'}
         </h2>
 
         {error && <div className="alert alert-error">{error}</div>}
@@ -111,6 +127,50 @@ export default function LoginPage() {
                   required
                 />
               </label>
+
+              <label>
+                Role
+                <select value={role} onChange={(e) => setRole(e.target.value)}>
+                  <option value="patient">Patient</option>
+                  <option value="doctor">Doctor</option>
+                </select>
+              </label>
+
+              {role === 'doctor' && (
+                <>
+                  <label>
+                    Specialization
+                    <input
+                      type="text"
+                      value={specialization}
+                      onChange={(e) => setSpecialization(e.target.value)}
+                      placeholder="e.g. Cardiology"
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Consultation Fee (₹100 – ₹5000)
+                    <input
+                      type="number"
+                      min={100}
+                      max={5000}
+                      value={consultationFee}
+                      onChange={(e) => setConsultationFee(e.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isAvailable}
+                      onChange={(e) => setIsAvailable(e.target.checked)}
+                    />
+                    <span>Available for appointments</span>
+                  </label>
+                </>
+              )}
             </>
           )}
 
