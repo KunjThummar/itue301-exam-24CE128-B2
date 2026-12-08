@@ -1,11 +1,27 @@
-// Entry point for MediSlot Express API (ITUE301 Set B)
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const connectDB = require('./config/db');
+const requestLogger = require('./middleware/requestLogger');
+const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
+
+// Connect to MongoDB
+connectDB();
+
+// Global middleware
 app.use(cors());
 app.use(express.json());
+app.use(requestLogger);
+
+// Routes
+app.use('/api/v1/auth', authRoutes);
+
+// 404 & global error handlers (must be registered last)
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
